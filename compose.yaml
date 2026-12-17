@@ -1,0 +1,15 @@
+services:
+  proxy:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      PROVIDER: ${PROVIDER:-mock}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    volumes:
+      - proxy-data:/data
+    restart: unless-stopped
+volumes:
+  proxy-data:
