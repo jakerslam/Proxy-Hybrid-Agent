@@ -58,3 +58,34 @@ test('expired drafts send only once',async()=>{
   f.engine.tick();f.engine.tick();assert.equal(f.store.read().messages.length,2);
  }finally{f.close()}
 });
+test('send now is owner-only and cannot duplicate a scheduled send',async()=>{
+ const f=fixture();try{
+  f.engine.send('a','Hello');f.engine.tick();await flush();
+  const p=f.store.read().pending[0];
+  assert.throws(()=>f.engine.sendNow('a',p.id));
+  f.engine.sendNow('b',p.id);
+  assert.throws(()=>f.engine.sendNow('b',p.id));
+  f.engine.tick();assert.equal(f.store.read().messages.length,2);
+ }finally{f.close()}
+});
+test('direct reply invalidates a steered generation in flight',async()=>{
+ const f=fixture();try{
+  f.engine.send('a','Hello');f.engine.tick();await flush();
+  const p=f.store.read().pending[0];
+  let resolve!:(s:string)=>void;f.engine.llm=()=>new Promise(r=>{resolve=r});
+  f.engine.steer('b',p.id,'Be brief');f.engine.tick();
+  assert.equal(f.store.read().pending[0].status,'running');
+  f.engine.send('b','Direct');resolve('late revision');await flush();
+  assert.equal(f.store.read().messages.at(-1)?.text,'Direct');
+ }finally{f.close()}
+});
+test('restart recovers claimed generation and preserves pending deadlines',async()=>{
+ const f=fixture();try{
+  f.engine.send('a','Hello');
+  f.store.change(s=>{s.pending[0].status='running'});
+  f.engine.recover();assert.equal(f.store.read().pending[0].status,'generating');
+  f.engine.tick();await flush();
+  const due=f.store.read().pending[0].due;
+  f.engine.recover();assert.equal(f.store.read().pending[0].due,due);
+ }finally{f.close()}
+});

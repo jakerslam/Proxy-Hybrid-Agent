@@ -24,11 +24,11 @@ npm start
 
 ## Behavior and storage
 
-The server checks scheduled responses every 200 ms. Steering invalidates the original draft and sends the revision as soon as generation finishes. Typing alone leaves the timer running. Disabling a Proxy, cancelling, sending directly, or receiving a newer message invalidates outstanding work. A direct message resets the automatic exchange limit of six Proxy replies. The server continues scheduling while browsers are disconnected.
+The server checks scheduled responses every 200 ms. Send now releases an available draft immediately. Steering invalidates the original draft and sends the revision as soon as generation finishes. Typing alone leaves the timer running. Disabling a Proxy, cancelling, sending directly, or receiving a newer message invalidates outstanding work. A direct message resets the automatic exchange limit of six Proxy replies. The server continues scheduling while browsers are disconnected.
 
-SQLite in `proxy-data/proxy.sqlite` stores the conversation, private settings, access codes, pending work, draft revisions, steering, feedback and review positions. Feedback records include the original message and preceding context. Feedback is included in subsequent real-provider prompts. The database is the single source of truth. Back it up securely and run only one server process per data directory. Set `DATA_DIR` to change the location.
+SQLite in `proxy-data/proxy.sqlite` stores the conversation, private settings, access codes, pending work, draft revisions, steering, feedback and review positions. Feedback records include the original message and preceding context. Feedback is included in subsequent real-provider prompts. Editable learned preferences can be maintained in Settings. Catch-up excludes the owner’s direct messages and flags possible Proxy commitments for review. The database is the single source of truth. Back it up securely and run only one server process per data directory. Set `DATA_DIR` to change the location.
 
-`core.ts` owns persistence, generation and execution. `server.ts` exposes the authenticated conversation API and serves the UI. The client polls for updates. Pending responses and settings are returned only to their owner. Access codes are bearer credentials, suitable for a small trusted experiment.
+`core.ts` owns persistence, generation and execution. `server.ts` exposes the authenticated conversation API and serves the UI. The client receives change notifications through authenticated server-sent events and refreshes its private view. Countdown display uses a server clock offset. Pending responses and settings are returned only to their owner. Access codes are bearer credentials, suitable for a small trusted experiment.
 
 ## Future directions
 
